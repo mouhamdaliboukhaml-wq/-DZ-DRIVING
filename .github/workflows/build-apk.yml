@@ -1,0 +1,81 @@
+name: Build DZ DRIVING APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: |
+          npm install
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Build web
+        run: npm run build
+
+      - name: Prepare Capacitor and Android
+        run: |
+          WEB_DIR=""
+          for dir in dist build www; do
+            if [ -d "$dir" ]; then
+              WEB_DIR="$dir"
+              break
+            fi
+          done
+
+          if [ -z "$WEB_DIR" ]; then
+            echo "لم يتم العثور على مجلد ناتج البناء: dist أو build أو www"
+            echo "تحقق من مجلد الإخراج الذي ينشئه الأمر npm run build."
+            exit 1
+          fi
+
+          echo "استخدام مجلد الويب: $WEB_DIR"
+
+          if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
+            cat > capacitor.config.json <<EOF
+          {
+            "appId": "com.dzdriving.app",
+            "appName": "DZ DRIVING",
+            "webDir": "$WEB_DIR"
+          }
+          EOF
+          fi
+
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+
+          npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DZ-DRIVING-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
