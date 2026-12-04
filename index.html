@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="theme-color" content="#090f16"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>DZ DRIVING v3.0</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#090f16;color:#fff;font-family:Arial,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#game{position:fixed;inset:0}canvas{display:block}
+#top{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;pointer-events:none}
+.panel{background:linear-gradient(145deg,#101b27ee,#071019ee);border:1px solid #9cc9e34d;border-radius:9px;padding:8px 11px;font-size:13px;pointer-events:auto;box-shadow:0 5px 18px #0008;backdrop-filter:blur(8px)}
+#city{max-width:46%;background:#101c;color:white;border:1px solid #ffffff55;border-radius:8px;padding:6px}
+#hint{position:absolute;top:60px;left:8px;background:#07111dcc;padding:7px 10px;border-radius:9px;font-size:12px}
+#miniMap{position:absolute;top:112px;left:8px;width:142px;height:142px;border:1px solid #8bdcff99;border-radius:12px;background:#07111de8;box-shadow:0 5px 18px #0009;z-index:3;pointer-events:none}
+#miniMap.hidden{display:none}
+#mapLabel{position:absolute;top:258px;left:8px;background:#07111dcc;padding:3px 7px;border-radius:6px;font-size:10px;z-index:3;pointer-events:none}
+#controls{position:absolute;bottom:12px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:end;pointer-events:none;gap:8px}
+#steerWheel{width:116px;height:116px;border:11px solid #d7e0e8cc;border-radius:50%;background:#10182066;position:relative;pointer-events:auto;touch-action:none;box-shadow:0 2px 12px #0009}
+#steerWheel:before{content:"";position:absolute;left:calc(50% - 5px);top:5px;width:10px;height:calc(100% - 10px);background:#d7e0e8cc;border-radius:8px}
+#steerWheel:after{content:"";position:absolute;top:calc(50% - 5px);left:5px;width:calc(100% - 10px);height:10px;background:#d7e0e8cc;border-radius:8px}
+#dash{position:absolute;right:10px;top:78px;background:linear-gradient(155deg,#111d2beF,#050a11ee);border:1px solid #78c9ee88;border-radius:12px;padding:10px 13px;text-align:center;min-width:132px;pointer-events:none;box-shadow:0 8px 24px #0009;backdrop-filter:blur(8px)}
+#dashSpeed{font-size:36px;font-weight:800;font-variant-numeric:tabular-nums;color:#d8f4ff;text-shadow:0 0 16px #42baff88;letter-spacing:1px}#dash small{color:#c8d4db}
+#gears{display:flex;gap:4px;justify-content:center;margin-top:5px;direction:ltr}
+#gears span{border:1px solid #ffffff55;border-radius:5px;padding:3px 5px;font-size:12px;color:#d5dce1}
+#gears .active{background:#f2a93b;color:#10151a;font-weight:bold;box-shadow:0 0 10px #f2a93b88}
+#lights{position:absolute;top:8px;right:50%;transform:translateX(50%);display:flex;flex-wrap:wrap;justify-content:center;max-width:94vw;gap:5px;pointer-events:auto}
+#lights button{min-width:38px;padding:6px 8px;font-size:12px}
+#handbrake{background:#6c2630}#trafficAI.active{background:#287a50;border-color:#9cffbd}
+@media(max-width:520px){#steerWheel{width:98px;height:98px;border-width:9px}.pedals{gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:62%}.pedals button{min-width:47px;padding:10px 8px;font-size:12px}#dash{top:74px;min-width:108px}#dashSpeed{font-size:24px}}
+.pad,.pedals{display:flex;gap:8px;pointer-events:auto}
+button{border:1px solid #a8c9dc66;background:linear-gradient(145deg,#1b2b3aee,#09131eee);color:white;border-radius:10px;padding:13px 15px;font-size:16px;min-width:54px;touch-action:none;box-shadow:0 4px 12px #0007}
+button:active{background:#2877a8}
+#menu{position:absolute;inset:0;background:#07111dee;display:flex;align-items:center;justify-content:center;padding:18px}
+#shopModal{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;padding:14px;background:#030912eF}#shopModal .shopbox{width:min(560px,100%);max-height:86vh;overflow:auto;background:linear-gradient(145deg,#172a3a,#09121d);border:1px solid #8cc9e866;border-radius:16px;padding:16px;text-align:center}#vehicleList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.vehicleCard{background:#101d29;border:1px solid #8cc9e855;border-radius:10px;padding:10px;text-align:right}.vehicleCard b{display:block;color:#8bdcff;margin-bottom:5px}.vehicleCard small{color:#c4d1d9;display:block;line-height:1.5}.vehicleCard button{width:100%;margin-top:7px;padding:9px;font-size:13px}#menu .box{width:min(440px,100%);background:linear-gradient(145deg,#172a3a,#09121d);border:1px solid #8cc9e866;border-radius:16px;padding:20px;text-align:center;box-shadow:0 18px 60px #000b}
+#menu h1{margin:0 0 8px;color:#7bd5ff}#menu p{line-height:1.6;color:#d2dce2;font-size:14px}
+#menu button{background:#176c98;margin:5px}
+.small{font-size:11px;color:#bdc9d0}
+@media(min-width:800px){button{font-size:18px;padding:14px 22px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="top">
+ <div class="panel">DZ DRIVING <b>v3.0</b><br><span id="speed">0 km/h</span><br><span id="fps" class="small">FPS: --</span> <button id="pause" style="padding:4px 7px;min-width:0;font-size:11px">إيقاف</button> <button id="quality" style="padding:4px 7px;min-width:0;font-size:11px">الجودة: متوسطة</button></div>
+ <div class="panel">المدينة: <select id="city"><option>أدرار</option><option>الشلف</option><option>الأغواط</option><option>أم البواقي</option><option>باتنة</option><option>بجاية</option><option>بسكرة</option><option>بشار</option><option>البليدة</option><option>البويرة</option><option>تمنراست</option><option>تبسة</option><option>تلمسان</option><option>تيارت</option><option>تيزي وزو</option><option>الجزائر</option><option>الجلفة</option><option>جيجل</option><option>سطيف</option><option>سعيدة</option><option>سكيكدة</option><option>سيدي بلعباس</option><option>عنابة</option><option>قالمة</option><option>قسنطينة</option><option>المدية</option><option>مستغانم</option><option>المسيلة</option><option>معسكر</option><option>ورقلة</option><option>وهران</option><option>البيض</option><option>إليزي</option><option>برج بوعريريج</option><option>بومرداس</option><option>الطارف</option><option>تندوف</option><option>تيسمسيلت</option><option>الوادي</option><option>خنشلة</option><option>سوق أهراس</option><option>تيبازة</option><option>ميلة</option><option>عين الدفلى</option><option>النعامة</option><option>عين تموشنت</option><option>غرداية</option><option>غليزان</option><option>تيميمون</option><option>برج باجي مختار</option><option>أولاد جلال</option><option>بني عباس</option><option>عين صالح</option><option>عين قزام</option><option>تقرت</option><option>جانت</option><option>المغير</option><option>المنيعة</option></select><br><span id="fuel">الوقود: 82%</span><br><span id="damage">حالة السيارة: 0%</span><br><span id="cash">الرصيد: 5000 دج</span> | <span id="points">النقاط: 0</span></div>
+</div>
+<div id="hint">لفّ المقود • البنزين والفرامل على اليمين</div>
+<canvas id="miniMap" width="284" height="284" aria-label="خريطة مصغرة"></canvas><div id="mapLabel">خريطة مصغرة</div>
+<div id="dash"><div id="dashSpeed">0</div><small>km/h • RPM <span id="rpm">800</span></small><div id="gears"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>R</span><span class="active">D</span></div></div>
+<div id="lights"><button id="headlights">أضواء</button><button id="signal">إشارة</button><button id="trafficAI" class="active">مرور AI: يعمل</button><button id="density">كثافة: متوسطة</button><button id="dayNight">نهار / ليل</button><button id="mapToggle">الخريطة</button><button id="engineSound">صوت المحرك: تشغيل</button><button id="weather">الطقس: صحو</button></div>
+<div id="controls">
+ <div id="steerWheel" aria-label="مقود القيادة"></div>
+ <div class="pedals"><button id="reverse">رجوع R</button><button id="handbrake">يدوية</button><button id="brake">فرامل</button><button id="gas">بنزين</button><button id="gearMode">D / يدوي</button><button id="cam">كاميرا</button><button id="exit">خروج</button><button id="refuel">وقود</button><button id="garage">معرض السيارات</button><button id="hospital">المستشفى</button><button id="talk">تحدث</button><button id="mission">مهمة</button><button id="paint">تخصيص</button></div>
+</div>
+<div id="dialog" style="display:none;position:absolute;bottom:105px;left:12px;right:12px;background:#07111fee;border:1px solid #8bdcff;border-radius:14px;padding:13px;z-index:5"><b id="npcname">مواطن</b><div id="dialogtext" style="margin-top:7px;line-height:1.6">السلام عليكم!</div><button id="closeDialog" style="margin-top:8px">إغلاق</button></div>
+<div id="shopModal"><div class="shopbox"><h2>معرض السيارات</h2><div id="shopBalance">رصيدك: 5000 دج</div><div id="vehicleList"></div><button id="closeShop">إغلاق المعرض</button></div></div>
+<div id="pauseMenu" style="display:none;position:absolute;inset:0;z-index:9;background:#07111deF;align-items:center;justify-content:center;padding:18px"><div class="box" style="width:min(380px,100%);background:#142536;border:1px solid #8cc9e8;border-radius:16px;padding:22px;text-align:center"><h2>اللعبة متوقفة</h2><p>تم إيقاف المحاكاة مؤقتاً.</p><button id="resume">متابعة اللعب</button></div></div>
+<div id="menu"><div class="box">
+<h1>DZ DRIVING</h1><b>نسخة تجريبية 2.9 — Cockpit View</b>
+<p>الإصدار 2.9 يضيف مقصورة داخلية تجريبية وكاميرا قيادة من داخل السيارة، مع الاحتفاظ بالإشارات والطقس والمرور والخريطة.</p>
+<button id="start">ابدأ اللعب</button>
+<p class="small">تحتاج اتصال إنترنت لتحميل مكتبة الرسومات أول مرة. هذه نسخة HTML تجريبية وليست APK أو لعبة منشورة.</p>
+</div></div>
+<script src="./vendor/three.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js'"></script>
+<script>
+(()=>{
+const root=document.getElementById('game');
+let rainy=false, rainPoints=null, rainPositions=null, rainCount=150;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9cc8df); scene.fog=new THREE.Fog(0x9cc8df,65,230);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance"}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.15));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
+const hemi=new THREE.HemisphereLight(0xe6f3ff,0x4b5147,1.75);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffedcf,2.35);sun.position.set(-30,60,25);scene.add(sun);
+// Lightweight pooled rain particles; particle count is capped for mid-range phones.
+const rainGeometry=new THREE.BufferGeometry();rainPositions=new Float32Array(rainCount*3);
+for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*36;rainPositions[i*3+1]=Math.random()*16+2;rainPositions[i*3+2]=(Math.random()-.5)*38;}
+rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
+const rainMaterial=new THREE.PointsMaterial({color:0xb9d9ee,size:.075,transparent:true,opacity:.58,depthWrite:false});
+rainPoints=new THREE.Points(rainGeometry,rainMaterial);rainPoints.visible=false;scene.add(rainPoints);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.88});
+const asphalt=mat(0x30363a),side=mat(0xb8b6a9),white=mat(0xf0eee4),grass=mat(0x607b50);
+let cityName='قسنطينة',world=[],traffic=[],player,carGroup,roadLength=220,turn=0,speed=0,fuel=82,camMode=0,playing=false;
+let onFoot=false, person=null, carIndex=0, pedestrians=[];
+let cash=5000, points=0, missionStage=0, passengerIndex=-1, missionStartZ=0, police=null, policeActive=false, slowTimer=0, lastPlayerZ=0;
+let handbrake=false, reverseGear=false, headlights=false, signalOn=false, manualGears=false, gear='D', steerValue=0, wheelTouch=false, crashDamage=0, tireSmoke=null, trafficAI=true, trafficClock=0, trafficDensity=1, trafficSignals=[];
+let lateralVelocity=0, skidMarks=[], smokeParticles=[], smokeClock=0, launchLift=0;
+let nightMode=false, headLampLights=[], tailLampMeshes=[], playerIndicatorLamps=[], signalMode=0, wheelMeshes=[];
+let qualityLevel=1, fpsFrames=0, fpsElapsed=0, displayedFps=0, lastFrameTime=performance.now(), saveClock=0;
+let engineAudioContext=null, engineOscillator=null, engineFilter=null, engineGain=null, engineSoundEnabled=true;
+let crashCooldown=0, vehicleMaxSpeed=52, ownedVehicles=[0], currentVehicle=0, vehicleDamage=0;
+const vehicleCatalog=[{name:'المدينة الصغيرة',price:0,color:0x176f9b,speed:52,desc:'سيارة بداية متوازنة'},{name:'سيدان عائلية',price:8500,color:0xc7c7c7,speed:58,desc:'سرعة أعلى وثبات جيد'},{name:'دفع رباعي',price:14500,color:0x202020,speed:55,desc:'مناسبة للطرق الجانبية'},{name:'كوبيه رياضية',price:22000,color:0xb83b32,speed:72,desc:'تسارع وسرعة قصوى أعلى'}];
+const carColors=[0x176f9b,0xc7c7c7,0x202020,0xb83b32,0xe2d4a6];
+const city=document.getElementById('city');city.value=cityName;
+function box(w,h,d,m,x,y,z,parent=scene){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o}
+function clearWorld(){for(const o of world)scene.remove(o);world=[];traffic=[]}
+function add(o){world.push(o);return o}
+function buildCity(name){
+ clearWorld();cityName=name;
+ const palettes={'قسنطينة':[0xc9b79c,0xd6c8b1,0x9eacb0],'الخروب':[0xd0c3a9,0xc5b49a,0xb5c4c8],'الجزائر العاصمة':[0xe0d2bb,0xd6c4aa,0xb8c9d2],'وهران':[0xe2d2b7,0xcab89c,0xb7cbd0],'عنابة':[0xd8c7a8,0xbcc9b8,0xc4b5a3],'سطيف':[0xcfc4ad,0xb6c1b9,0xd9c7aa]};
+ const colors=palettes[name]||palettes['قسنطينة'];
+ add(box(240,.3,260,grass,0,-.35,-65));
+ add(box(18,.18,250,asphalt,0,-.08,-65));
+ const yellow=mat(0xe4bd55);
+ add(box(.12,.035,250,yellow,-.16,.035,-65));add(box(.12,.035,250,yellow,.16,.035,-65));
+ add(box(.13,.03,250,white,-8.45,.035,-65));add(box(.13,.03,250,white,8.45,.035,-65));
+ for(let z=42;z>-190;z-=13){add(box(.12,.028,5.2,white,-4.5,.04,z));add(box(.12,.028,5.2,white,4.5,.04,z));}
+ // Continuous sidewalks and low curbs make the street edges easier to read.
+ add(box(3.2,.22,250,side,-10.2,-.02,-65));add(box(3.2,.22,250,side,10.2,-.02,-65));
+ add(box(.22,.32,250,mat(0x8d918b),-8.85,.02,-65));add(box(.22,.32,250,mat(0x8d918b),8.85,.02,-65));
+ // Short parking-bay markings along selected blocks.
+ for(let z=24;z>-96;z-=36){for(const s of [-1,1]){add(box(2.2,.025,.12,white,s*6.9,.055,z));add(box(.12,.025,4.8,white,s*8,.055,z-2.4));}}
+ // Street lamps and warm fixtures along both sidewalks.
+ for(let z=38;z>-190;z-=30){for(const sideSign of [-1,1]){
+  const pole=box(.16,7.2,.16,mat(0x414b52),sideSign*12,3.6,z);
+  const arm=box(1.45,.13,.13,mat(0x414b52),sideSign*11.35,6.9,z);
+  const glow=new THREE.PointLight(0xffd89a,nightMode?1.2:0,13,2);glow.position.set(sideSign*10.7,6.55,z);scene.add(glow);add(glow);
+  const fixture=box(.48,.12,.3,new THREE.MeshStandardMaterial({color:0xffe4ad,emissive:0x3b2b12}),sideSign*10.7,6.75,z);add(pole);add(arm);add(fixture);
+ }}
+ for(let z=48;z>-190;z-=16){
+  add(box(1,.12,7,white,0,.04,z));
+  for(let s of [-1,1]){
+   add(box(3,.35,16,side,s*9,-.05,z));
+   for(let x=0;x<2;x++){
+    let h=5+Math.random()*12,w=5+Math.random()*4;
+    let b=box(w,h,7,mat(colors[Math.floor(Math.random()*colors.length)]),s*(15+x*8),h/2-0.15,z+(Math.random()-.5)*8);
+    add(b);
+    // Repeated facade windows, compact balconies and low-cost architectural details.
+    for(let yy=1.7;yy<h-1;yy+=2.6) for(let xx=-w/2+1;xx<w/2-0.5;xx+=2){
+      const faceZ=z+3.58;
+      add(box(.78,.92,.09,mat(0x526f7d),b.position.x+xx,yy,faceZ));
+      if(yy>2.2 && (Math.round(xx+yy)%2===0)){
+       add(box(1.15,.12,.72,mat(0x8b918f),b.position.x+xx,yy-.55,faceZ+.32));
+       add(box(1.15,.08,.08,mat(0x39464d),b.position.x+xx,yy-.12,faceZ+.65));
+       add(box(.07,.42,.07,mat(0x39464d),b.position.x+xx-.5,yy-.34,faceZ+.65));
+       add(box(.07,.42,.07,mat(0x39464d),b.position.x+xx+.5,yy-.34,faceZ+.65));
+      }
+    }
+    // Ground-floor shopfront: colored fascia, glazed opening and shutter.
+    const shopColor=[0x26718a,0x9a5638,0x687b49,0x8b6b9a][(Math.floor((z+200)/16)+x)%4];
+    add(box(Math.max(2,w-1),.42,.16,mat(shopColor),b.position.x,.95,z+3.66));
+    add(box(Math.max(1.7,w-1.4),1.25,.12,mat(0x263c48),b.position.x,.25,z+3.67));
+    add(box(Math.max(1.6,w-1.6),.12,.08,mat(0xb7c5c8),b.position.x,.88,z+3.76));
+    // Small rooftop utility tank and air-conditioning units.
+    if(x===1){
+      const tank=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.9,8),mat(0x9ba6a8));
+      tank.position.set(b.position.x+1,h+.45,z);add(tank);
+    }
+    add(box(.65,.48,.48,mat(0xb8b9b2),b.position.x+w*.28,2.0,z+3.9));
+   }
+  }
+ }
+ // City intersection: a perpendicular side street, raised-looking curbs and zebra crossings.
+ add(box(76,.19,12,asphalt,0,-.035,-122));
+ add(box(76,.08,.22,white,0,.07,-116.1));add(box(76,.08,.22,white,0,.07,-127.9));
+ // Broken center markings on the crossing street.
+ for(let x=-34;x<=34;x+=9)add(box(5,.035,.13,yellow,x,.085,-122));
+ // Zebra crossings on both approaches to the intersection.
+ for(const z of [-112.5,-131.5])for(let x=-7;x<=7;x+=2.1)add(box(1.25,.035,2.2,white,x,.09,z));
+ // Side-street sidewalks and corner curb blocks.
+ for(const sideSign of [-1,1]){
+  add(box(76,.25,1.8,side,0,.02,-114.7));add(box(76,.25,1.8,side,0,.02,-129.3));
+  add(box(2.2,.3,4,side,sideSign*9,.08,-114.8));add(box(2.2,.3,4,side,sideSign*9,.08,-129.2));
+ }
+ // Simple blue directional street signs at the intersection.
+ for(const x of [-10,10]){
+  add(box(.14,3.4,.14,mat(0x424c53),x,1.7,-119));
+  add(box(2.5,.75,.12,mat(0x176d9a),x+(x<0?-1.1:1.1),3.05,-119));
+ }
+ // Prototype bus stop shelter and kiosk, positioned off the carriageway.
+ add(box(4.8,.16,2.2,mat(0x394b55),-12,.18,-34));
+ add(box(4.5,2.2,.12,mat(0x2b5366),-12,1.3,-35));
+ add(box(4.7,.12,2.3,mat(0x68777c),-12,2.45,-34));
+ add(box(2.2,2.3,2.4,mat(0x9a6b45),12,1.2,-54));
+ add(box(2.25,.45,.12,mat(0x24759a),12,2.15,-52.75));
+ // station and landmark marker
+ add(box(17,.25,13,mat(0x6d7779),-27,.1,-72));
+ // Prototype hospital landmark (not a real mapped hospital)
+ add(box(18,.25,15,mat(0x7b858b),28,.08,-105));
+ add(box(13,5,11,mat(0xe8e8e3),28,2.6,-105));
+ add(box(4,1.1,.18,mat(0xc83c3c),28,3.7,-99.35));
+ add(box(.18,1.1,.18,mat(0xc83c3c),28,3.7,-99.35));
+ add(box(8,.6,.18,mat(0x2875a4),28,5.25,-99.35));
+ add(box(10,3,7,mat(0xe7e2d4),-27,1.7,-72));
+ add(box(11,.35,7,mat(0xd53b32),-27,3.35,-72));
+ add(box(1,4,1,mat(0xeeeeee),-27,5,-72));
+ // إشارات مرورية ثلاثية الأبعاد للاتجاهين.
+ trafficSignals=[];
+ for(const spec of [{z:-62,dir:-1,x:-10},{z:-82,dir:1,x:10}]){
+  const pole=box(.22,5,.22,mat(0x343a40),spec.x,2.5,spec.z);
+  const head=box(.9,1.9,.55,mat(0x171b20),spec.x,4.5,spec.z);
+  const bulbs=[];
+  for(let k=0;k<3;k++){
+   const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshBasicMaterial({color:[0xff2929,0xffc12e,0x24df65][k]}));
+   bulb.position.set(spec.x,5.05-k*.55,spec.z-.31);scene.add(bulb);add(bulb);bulbs.push(bulb);
+  }
+  add(pole);add(head);trafficSignals.push({dir:spec.dir,bulbs});
+ }
+ // traffic
+ for(let i=0;i<12;i++){
+  let g=new THREE.Group();
+  box(2,1,4,mat([0xeeeeee,0x2776a6,0xc53d32,0x292929,0xd8b43b,0x398b67][i%6]),0,.75,0,g);
+  box(1.7,.65,1.8,mat(0x7dabbc),0,1.45,-.1,g);
+  // Functional AI lamps: brake lamps, front lamps and amber lane-change indicators.
+  const brakeLamps=[],indicatorLamps=[];
+  for(const x of [-.72,.72]){
+   const rear=box(.25,.18,.06,mat(0x8c1717),x,.82,2.03,g);brakeLamps.push(rear);
+   box(.25,.16,.06,mat(0xffe6a0),x,.84,-2.03,g);
+   const indicator=box(.13,.13,.065,new THREE.MeshStandardMaterial({color:0x5b3510,emissive:0x000000}),x*1.18,.82,2.04,g);indicatorLamps.push(indicator);
+  }
+  const side=i%2===0?-1:1, laneNo=Math.floor(i/2)%2;
+  const lane=side*(laneNo===0?2.8:6.8), dir=side<0?-1:1;
+  g.position.set(lane,0,-12-i*16);
+  g.userData={lane,dir,cruise:8+(i%4)*1.6,currentSpeed:8+(i%4)*1.6,phase:i*.7,laneNo,side,changing:false,changeCooldown:0,brakeLamps,indicatorLamps};
+  scene.add(g);traffic.push(g);
+ }
+ // Police patrol vehicle
+ police=new THREE.Group();
+ box(2,1,4,mat(0xeeeeee),0,.75,0,police);
+ box(1.7,.65,1.8,mat(0x263746),0,1.4,-.1,police);
+ box(.8,.18,.35,mat(0xc72d2d),-.45,1.9,0,police);
+ box(.8,.18,.35,mat(0x2469c7),.45,1.9,0,police);
+ police.position.set(0,0,18); police.visible=false; scene.add(police); policeActive=false;
+ // Pedestrians on both sidewalks; simple low-poly residents for the prototype
+ pedestrians=[];
+ for(let i=0;i<9;i++){
+  let npc=new THREE.Group();
+  let shirt=mat([0x286b9b,0x9b493c,0x657b48,0x777777][i%4]);
+  let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.62,3,6),shirt);torso.position.y=.92;npc.add(torso);
+  let head=new THREE.Mesh(new THREE.SphereGeometry(.18,8,8),mat(0xb9825e));head.position.y=1.48;npc.add(head);
+  npc.position.set(i%2?8.2:-8.2,0,18-i*23);scene.add(npc);pedestrians.push(npc);
+ }
+ // Add balconies and shopfront details to nearby facades
+ for(let z=30;z>-100;z-=32){
+  for(let s of [-1,1]){
+   add(box(4,.16,.8,mat(0x777b7c),s*15,3.0,z));
+   add(box(4,.12,.12,mat(0x424b50),s*15,3.35,z-.35));
+   add(box(2.4,1.5,.12,mat(0x47778a),s*15,1.0,z-3.58));
+  }
+ }
+}
+function makeCar(){
+ wheelMeshes=[];carGroup=new THREE.Group();const body=box(2,0.8,4,mat(0x176f9b),0,.8,0,carGroup);
+ box(1.55,.7,1.8,new THREE.MeshStandardMaterial({color:0x8baab8,metalness:.22,roughness:.24,transparent:true,opacity:.24,depthWrite:false}),0,1.48,-.15,carGroup);
+ // Basic low-poly cabin: dashboard, instrument cluster, steering wheel, seats and mirror.
+ const cabinDark=new THREE.MeshStandardMaterial({color:0x171e25,roughness:.82});
+ const cabinSoft=new THREE.MeshStandardMaterial({color:0x303b43,roughness:.9});
+ box(1.42,.16,.42,cabinDark,0,1.02,-.78,carGroup);
+ box(.58,.11,.035,new THREE.MeshStandardMaterial({color:0x6bc8df,emissive:0x12313a}),-.48,1.15,-.91,carGroup);
+ box(.42,.08,.035,new THREE.MeshStandardMaterial({color:0x9bb4c0,emissive:0x14242b}),.28,1.15,-.91,carGroup);
+ const steeringWheel=new THREE.Mesh(new THREE.TorusGeometry(.27,.035,8,24),cabinDark);steeringWheel.position.set(-.55,1.19,-.42);carGroup.add(steeringWheel);
+ const steeringHub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.06,12),cabinSoft);steeringHub.rotation.x=Math.PI/2;steeringHub.position.set(-.55,1.19,-.42);carGroup.add(steeringHub);
+ box(.62,.55,.62,cabinSoft,-.55,.48,.05,carGroup);box(.62,.55,.62,cabinSoft,.55,.48,.05,carGroup);
+ box(.62,.08,.12,cabinDark,0,1.82,.25,carGroup);
+ carGroup.userData.steeringWheel=steeringWheel;
+ // Added low-poly exterior details: door seams, handles, grille, plate and rear glass.
+ const trim=mat(0x202a30),chrome=new THREE.MeshStandardMaterial({color:0xaeb9bf,metalness:.72,roughness:.3}),glass=new THREE.MeshStandardMaterial({color:0x456474,metalness:.18,roughness:.22});
+ for(const sideSign of [-1,1]){
+  box(.035,.48,1.55,trim,sideSign*1.006,.91,-.05,carGroup);
+  box(.045,.07,.34,chrome,sideSign*1.035,1.12,-.38,carGroup);
+  box(.045,.07,.34,chrome,sideSign*1.035,1.12,.48,carGroup);
+  box(.035,.42,.82,glass,sideSign*.79,1.55,-.18,carGroup);
+ }
+ box(1.18,.08,.035,trim,0,.76,-2.205,carGroup);
+ box(.72,.18,.035,chrome,0,.57,-2.22,carGroup);
+ box(1.15,.36,.045,glass,0,1.42,1.02,carGroup);
+ box(.72,.18,.04,mat(0x1c252b),0,.63,2.19,carGroup);
+ box(.52,.08,.05,chrome,0,.66,2.22,carGroup);
+ // Small roof antenna.
+ box(.035,.38,.035,trim,.42,1.92,.55,carGroup);
+ // Sport-inspired front fascia, bumpers, mirrors and rear diffuser.
+ box(1.72,.22,.22,mat(0x17212a),0,.55,-2.08,carGroup);
+ box(1.72,.2,.2,mat(0x202a31),0,.55,2.08,carGroup);
+ box(.72,.22,.07,mat(0x111820),0,.72,-2.19,carGroup);
+ for(const mx of [-1.02,1.02]){box(.28,.16,.34,mat(0x26343d),mx,1.42,-.78,carGroup);box(.1,.12,.18,mat(0x9ab4c0),mx*1.13,1.43,-.78,carGroup);}
+ for(let x of [-1.05,1.05])for(let z of [-1.25,1.25]){
+  let wh=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,14),mat(0x111519));wh.rotation.z=Math.PI/2;wh.position.set(x,.4,z);carGroup.add(wh);wheelMeshes.push(wh);let rim=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.235,10),new THREE.MeshStandardMaterial({color:0x9ba7ae,metalness:.75,roughness:.28}));rim.rotation.z=Math.PI/2;rim.position.set(x,.4,z);carGroup.add(rim);wheelMeshes.push(rim);
+ }
+ // Functional front lamps, rear brake lamps and amber turn indicators.
+ playerIndicatorLamps=[];
+ for(const x of [-.68,.68]){
+  const front=new THREE.Mesh(new THREE.BoxGeometry(.42,.2,.06),new THREE.MeshStandardMaterial({color:0xfff1b0,emissive:0x000000}));front.position.set(x,1.02,-2.02);carGroup.add(front);
+  const spot=new THREE.SpotLight(0xffefbd,0,32,Math.PI/7,.45,1.4);spot.position.set(x,.98,-2.05);spot.target.position.set(x,-.1,-18);carGroup.add(spot);carGroup.add(spot.target);headLampLights.push({light:spot,mesh:front});
+  const rear=new THREE.Mesh(new THREE.BoxGeometry(.42,.2,.06),new THREE.MeshStandardMaterial({color:0x681313,emissive:0x000000}));rear.position.set(x,1.02,2.02);carGroup.add(rear);tailLampMeshes.push(rear);
+  const frontIndicator=new THREE.Mesh(new THREE.BoxGeometry(.18,.13,.07),new THREE.MeshStandardMaterial({color:0x68400d,emissive:0x000000}));frontIndicator.position.set(x*1.22,.99,-2.035);carGroup.add(frontIndicator);
+  const rearIndicator=new THREE.Mesh(new THREE.BoxGeometry(.18,.13,.07),new THREE.MeshStandardMaterial({color:0x68400d,emissive:0x000000}));rearIndicator.position.set(x*1.22,1.0,2.045);carGroup.add(rearIndicator);
+  playerIndicatorLamps.push({side:x<0?'left':'right',mesh:frontIndicator},{side:x<0?'left':'right',mesh:rearIndicator});
+ }
+ scene.add(carGroup);player=carGroup;
+}
+makeCar();
+// Reusable low-cost tire smoke particles for mobile performance.
+for(let i=0;i<10;i++){
+ const puff=new THREE.Mesh(new THREE.SphereGeometry(.22,7,6),new THREE.MeshBasicMaterial({color:0xbfc5c9,transparent:true,opacity:0,depthWrite:false}));
+ puff.visible=false;scene.add(puff);smokeParticles.push({mesh:puff,life:0});
+}
+person=new THREE.Group();
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.32,.75,4,8),mat(0x2879a9));torso.position.y=1.05;person.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.23,10,8),mat(0xd5a47f));head.position.y=1.72;person.add(head);
+person.visible=false;scene.add(person);
+buildCity(cityName);city.addEventListener('change',()=>{buildCity(city.value);player.position.set(0,0,5);speed=0;saveGame();});
+const miniMap=document.getElementById('miniMap'),mapCtx=miniMap.getContext('2d');let mapVisible=true,mapClock=0;
+document.getElementById('mapToggle').onclick=()=>{mapVisible=!mapVisible;miniMap.classList.toggle('hidden',!mapVisible);document.getElementById('mapLabel').style.display=mapVisible?'block':'none';document.getElementById('mapToggle').style.background=mapVisible?'#176c98':'#101c';};
+function drawMiniMap(){
+ if(!mapVisible)return;const c=mapCtx,w=miniMap.width,h=miniMap.height,cx=w/2,cy=h/2;c.clearRect(0,0,w,h);c.fillStyle='#101b26';c.fillRect(0,0,w,h);
+ c.fillStyle='#424d55';c.fillRect(cx-48,0,96,h);c.strokeStyle='#e4d9a5';c.lineWidth=3;c.setLineDash([13,12]);c.beginPath();c.moveTo(cx,0);c.lineTo(cx,h);c.stroke();c.setLineDash([]);
+ c.strokeStyle='#aeb9c0';c.lineWidth=2;c.strokeRect(cx-48,0,96,h);
+ const scale=1.15,px=player.position.x,pz=player.position.z;
+ traffic.forEach(t=>{if(!t.visible)return;const x=cx+(t.position.x-px)*scale,y=cy+(t.position.z-pz)*scale;if(x<4||x>w-4||y<4||y>h-4)return;c.fillStyle='#f0bd55';c.fillRect(x-5,y-8,10,16);});
+ if(policeActive){const x=cx+(police.position.x-px)*scale,y=cy+(police.position.z-pz)*scale;c.fillStyle='#f35b69';c.fillRect(x-6,y-8,12,16);}
+ c.save();c.translate(cx,cy+35);c.rotate(player.rotation.y);c.fillStyle='#4fd2ff';c.strokeStyle='#eafaff';c.lineWidth=2;c.beginPath();c.moveTo(0,-13);c.lineTo(9,10);c.lineTo(0,6);c.lineTo(-9,10);c.closePath();c.fill();c.stroke();c.restore();
+ c.fillStyle='#eafaff';c.font='bold 17px Arial';c.textAlign='center';c.fillText(cityName,cx,22);c.font='12px Arial';c.fillStyle='#a9c3d2';c.fillText('أنت',cx,cy+62);
+}
+
+function initEngineAudio(){
+ if(engineAudioContext)return;
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx)return;
+ engineAudioContext=new AudioCtx();engineOscillator=engineAudioContext.createOscillator();engineFilter=engineAudioContext.createBiquadFilter();engineGain=engineAudioContext.createGain();
+ engineOscillator.type='sawtooth';engineOscillator.frequency.value=48;engineFilter.type='lowpass';engineFilter.frequency.value=210;engineGain.gain.value=0;
+ engineOscillator.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(engineAudioContext.destination);engineOscillator.start();
+}
+function updateEngineAudio(){
+ if(!engineAudioContext||!engineOscillator)return;
+ const now=engineAudioContext.currentTime,active=engineSoundEnabled&&playing&&!onFoot;
+ const targetHz=48+Math.min(150,speed*3.1)+(keys.gas?24:0);
+ engineOscillator.frequency.setTargetAtTime(targetHz,now,.08);
+ engineFilter.frequency.setTargetAtTime(170+Math.min(500,speed*8),now,.12);
+ engineGain.gain.setTargetAtTime(active?.018:0,now,.12);
+}
+document.getElementById('engineSound').onclick=()=>{
+ engineSoundEnabled=!engineSoundEnabled;
+ if(engineSoundEnabled){initEngineAudio();engineAudioContext?.resume?.();}
+ document.getElementById('engineSound').textContent='صوت المحرك: '+(engineSoundEnabled?'تشغيل':'إيقاف');
+};
+
+function setWeather(value){
+ rainy=!!value;rainPoints.visible=rainy;
+ asphalt.color.setHex(rainy?0x202a31:0x30363a);asphalt.roughness=rainy?.48:.88;asphalt.needsUpdate=true;
+ scene.fog.far=rainy?[115,170,225][qualityLevel]:[155,230,300][qualityLevel];
+ const b=document.getElementById('weather');b.textContent='الطقس: '+(rainy?'مطر':'صحو');b.style.background=rainy?'#315b78':'#101c';
+ saveGame();
+}
+document.getElementById('weather').onclick=()=>setWeather(!rainy);
+function updateRain(dt){
+ if(!rainy)return;
+ const a=rainGeometry.attributes.position;
+ for(let i=0;i<rainCount;i++){
+  const j=i*3;rainPositions[j]+=.7*dt;rainPositions[j+1]-=18*dt;rainPositions[j+2]+=2.2*dt;
+  if(rainPositions[j+1]<0||rainPositions[j+2]>player.position.z+8){
+   rainPositions[j]=player.position.x+(Math.random()-.5)*34;
+   rainPositions[j+1]=Math.random()*14+5;
+   rainPositions[j+2]=player.position.z-8-Math.random()*30;
+  }
+ }
+ rainPoints.position.set(0,0,0);a.needsUpdate=true;
+}
+
+function applyQuality(){
+ const presets=[{name:'منخفضة',ratio:.78,fog:155,exposure:1.02},{name:'متوسطة',ratio:1.12,fog:230,exposure:1.12},{name:'عالية',ratio:1.5,fog:300,exposure:1.18}];
+ const q=presets[qualityLevel];renderer.setPixelRatio(Math.min(devicePixelRatio,q.ratio));renderer.setSize(innerWidth,innerHeight);scene.fog.far=rainy?q.fog*.74:q.fog;renderer.toneMappingExposure=q.exposure;document.getElementById('quality').textContent='الجودة: '+q.name;
+}
+document.getElementById('quality').onclick=()=>{qualityLevel=(qualityLevel+1)%3;applyQuality();};
+function setPaused(value){playing=!value;if(value&&engineGain&&engineAudioContext)engineGain.gain.setTargetAtTime(0,engineAudioContext.currentTime,.04);document.getElementById('pauseMenu').style.display=value?'flex':'none';document.getElementById('pause').textContent=value?'متابعة':'إيقاف';if(value){keys.gas=false;keys.brake=false;keys.left=false;keys.right=false;handbrake=false;wheelTouch=false;steerValue=0;}}
+document.getElementById('pause').onclick=()=>{if(playing)setPaused(true);else if(document.getElementById('menu').style.display==='none')setPaused(false);};
+document.getElementById('resume').onclick=()=>setPaused(false);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)setPaused(true);});
+applyQuality();
+let keys={gas:false,brake:false,left:false,right:false};
+function hold(id,k){const el=document.getElementById(id);if(!el)return;el.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;el.setPointerCapture?.(e.pointerId)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();keys[k]=false}));}
+hold('gas','gas');hold('brake','brake');
+const wheel=document.getElementById('steerWheel');
+function wheelMove(e){const r=wheel.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width/2);steerValue=Math.max(-1,Math.min(1,x));keys.left=steerValue<-.12;keys.right=steerValue>.12;wheel.style.transform=`rotate(${steerValue*115}deg)`;}
+wheel.addEventListener('pointerdown',e=>{wheelTouch=true;wheel.setPointerCapture(e.pointerId);wheelMove(e)});wheel.addEventListener('pointermove',e=>{if(wheelTouch)wheelMove(e)});['pointerup','pointercancel'].forEach(ev=>wheel.addEventListener(ev,()=>{wheelTouch=false;keys.left=false;keys.right=false;steerValue=0;wheel.style.transform='rotate(0deg)'}));
+document.getElementById('reverse').onclick=()=>{if(speed<1.2){reverseGear=!reverseGear;gear=reverseGear?'R':(manualGears?'1':'D');document.getElementById('reverse').style.borderColor=reverseGear?'#ffd36a':'#ffffff55';document.getElementById('hint').textContent=reverseGear?'وضع الرجوع للخلف R':'تم إلغاء الرجوع';}else{document.getElementById('hint').textContent='خفّف السرعة حتى تتوقف لتغيير الاتجاه';}};
+document.getElementById('handbrake').addEventListener('pointerdown',()=>handbrake=true);['pointerup','pointercancel','pointerleave'].forEach(ev=>document.getElementById('handbrake').addEventListener(ev,()=>handbrake=false));
+document.getElementById('trafficAI').onclick=()=>{trafficAI=!trafficAI;const b=document.getElementById('trafficAI');b.textContent='مرور AI: '+(trafficAI?'يعمل':'متوقف');b.classList.toggle('active',trafficAI);};
+document.getElementById('density').onclick=()=>{trafficDensity=(trafficDensity+1)%3;const labels=['قليلة','متوسطة','كثيرة'];document.getElementById('density').textContent='كثافة: '+labels[trafficDensity];traffic.forEach((t,i)=>t.visible=i<[4,8,12][trafficDensity]);};
+document.getElementById('headlights').onclick=()=>{headlights=!headlights;document.getElementById('headlights').style.background=headlights?'#d8c65a':'#101c';};
+document.getElementById('dayNight').onclick=()=>{nightMode=!nightMode;scene.background.setHex(nightMode?0x101b32:0x9cc8df);scene.fog.color.setHex(nightMode?0x101b32:0x9cc8df);hemi.intensity=nightMode?.42:2;sun.intensity=nightMode?.18:2.35;scene.traverse(o=>{if(o.isPointLight)o.intensity=nightMode?1.15:0;});document.getElementById('dayNight').textContent=nightMode?'العودة للنهار':'نهار / ليل';document.getElementById('dayNight').style.background=nightMode?'#354b78':'#101c';};
+document.getElementById('signal').onclick=()=>{signalMode=(signalMode+1)%4;signalOn=signalMode!==0;const labels=['إشارة: إيقاف','إشارة: يسار','إشارة: يمين','إشارة: خطر'];const b=document.getElementById('signal');b.textContent=labels[signalMode];b.style.background=signalOn?'#d8a23a':'#101c';};
+document.getElementById('gearMode').onclick=()=>{manualGears=!manualGears;reverseGear=false;gear=manualGears?'1':'D';document.getElementById('reverse').style.borderColor='#ffffff55';document.getElementById('gearMode').textContent=manualGears?'يدوي':'D / يدوي';};
+document.getElementById('cam').onclick=()=>{camMode=(camMode+1)%3;const labels=['كاميرا خارجية','كاميرا قريبة','كاميرا داخل المقصورة'];document.getElementById('cam').textContent=labels[camMode];};
+document.getElementById('exit').onclick=()=>{
+ if(speed>1)return;
+ onFoot=!onFoot; person.visible=onFoot; carGroup.visible=!onFoot;
+ if(onFoot){person.position.set(player.position.x+1.8,0,player.position.z);document.getElementById('exit').textContent='ركوب';}
+ else {player.position.set(person.position.x-1.8,0,person.position.z);document.getElementById('exit').textContent='خروج';}
+};
+document.getElementById('refuel').onclick=()=>{if(speed<1 && fuel<100){let units=Math.min(100-fuel,20),cost=Math.ceil(units*18);if(cash>=cost){cash-=cost;fuel=Math.min(100,fuel+units);updateWallet();saveGame();document.getElementById('dialogtext').textContent='تم التزود بالوقود. التكلفة '+cost+' دج.';document.getElementById('dialog').style.display='block';}else{document.getElementById('dialogtext').textContent='الرصيد ما يكفيش للتزود بالوقود.';document.getElementById('dialog').style.display='block';}}};
+function updateWallet(){document.getElementById('cash').textContent='الرصيد: '+cash+' دج';document.getElementById('points').textContent='النقاط: '+points;document.getElementById('damage').textContent='حالة السيارة: '+Math.round(vehicleDamage)+'%';}
+document.getElementById('talk').onclick=()=>{
+ const focus=onFoot?person:player;
+ let nearest=null, best=999;
+ pedestrians.forEach((p,i)=>{const d=p.position.distanceTo(focus.position);if(d<best){best=d;nearest=i;}});
+ const dlg=document.getElementById('dialog');
+ if(onFoot && nearest!==null && best<5){
+  const lines=[
+   'وعليكم السلام! مرحبا بيك. إذا راك حاب تروح للوسط، تبع الطريق الرئيسي.',
+   'كاين محطة وقود في الجهة الأخرى من الطريق. ربي يسهّل.',
+   'أنا من هاذ الحومة. نتمنى لك جولة ممتعة في DZ DRIVING!',
+   'إذا ضيّعت الطريق، شوف اسم الولاية من القائمة واختار المنطقة اللي حاب تزورها.'
+  ];
+  document.getElementById('npcname').textContent='مواطن من '+cityName;
+  document.getElementById('dialogtext').textContent=lines[nearest%lines.length];
+  dlg.style.display='block';
+ } else {
+  document.getElementById('npcname').textContent='التحدث مع السكان';
+  document.getElementById('dialogtext').textContent='اخرج من السيارة، واقترب من أحد السكان على الرصيف ثم اضغط «تحدث».';
+  dlg.style.display='block';
+ }
+};
+document.getElementById('closeDialog').onclick=()=>document.getElementById('dialog').style.display='none';
+function saveGame(){
+ try{localStorage.setItem('dzDrivingSave',JSON.stringify({version:2.9,cash,points,fuel,ownedVehicles,currentVehicle,vehicleDamage,cityName,rainy}));return true;}catch(e){return false;}
+}
+window.addEventListener('pagehide',saveGame);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame();});
+function loadGame(){
+ try{const d=JSON.parse(localStorage.getItem('dzDrivingSave')||'null');if(d){cash=Number.isFinite(d.cash)?d.cash:cash;points=Number.isFinite(d.points)?d.points:points;fuel=Number.isFinite(d.fuel)?d.fuel:fuel;ownedVehicles=Array.isArray(d.ownedVehicles)?d.ownedVehicles.filter(i=>Number.isInteger(i)&&vehicleCatalog[i]):[0];if(!ownedVehicles.includes(0))ownedVehicles.unshift(0);currentVehicle=ownedVehicles.includes(d.currentVehicle)?d.currentVehicle:0;vehicleDamage=Number.isFinite(d.vehicleDamage)?Math.max(0,Math.min(100,d.vehicleDamage)):0;if(typeof d.cityName==='string'&&Array.from(city.options).some(o=>o.value===d.cityName||o.text===d.cityName))cityName=d.cityName;if(typeof d.rainy==='boolean')rainy=d.rainy;}}catch(e){}
+}
+function selectVehicle(i){const v=vehicleCatalog[i];currentVehicle=i;carIndex=i%carColors.length;vehicleMaxSpeed=v.speed;carGroup.children[0].material=mat(v.color);updateWallet();saveGame();}
+function renderVehicleShop(){
+ const list=document.getElementById('vehicleList');document.getElementById('shopBalance').textContent='رصيدك: '+cash+' دج';
+ list.innerHTML=vehicleCatalog.map((v,i)=>{const owned=ownedVehicles.includes(i);const selected=currentVehicle===i;return `<div class="vehicleCard"><b>${v.name}</b><small>${v.desc}<br>السرعة القصوى: ${v.speed*3} كم/س<br>السعر: ${v.price.toLocaleString('ar-DZ')} دج</small><button data-vehicle="${i}">${selected?'مستعملة حالياً':owned?'اختيار السيارة': 'شراء السيارة'}</button></div>`;}).join('');
+ list.querySelectorAll('button[data-vehicle]').forEach(btn=>btn.onclick=()=>{const i=Number(btn.dataset.vehicle),v=vehicleCatalog[i];if(ownedVehicles.includes(i)){selectVehicle(i);}else if(cash>=v.price){cash-=v.price;ownedVehicles.push(i);selectVehicle(i);updateWallet();}else{document.getElementById('shopBalance').textContent='الرصيد غير كافٍ. تحتاج '+(v.price-cash)+' دج إضافية.';return;}renderVehicleShop();});
+}
+document.getElementById('garage').onclick=()=>{renderVehicleShop();document.getElementById('shopModal').style.display='flex';};
+document.getElementById('closeShop').onclick=()=>document.getElementById('shopModal').style.display='none';
+document.getElementById('hospital').onclick=()=>{
+ if(speed>1){document.getElementById('dialogtext').textContent='أوقف السيارة أولاً قبل الذهاب إلى المستشفى.';}
+ else if(vehicleDamage<=0){document.getElementById('dialogtext').textContent='السيارة في حالة جيدة ولا تحتاج إلى إصلاح.';}
+ else if(cash<300){document.getElementById('dialogtext').textContent='تحتاج إلى 300 دج لإصلاح السيارة.';}
+ else{cash-=300;vehicleDamage=0;player.position.set(0,0,5);lateralVelocity=0;speed=0;document.getElementById('dialogtext').textContent='تم إصلاح السيارة في المستشفى مقابل 300 دج.';updateWallet();saveGame();}
+ document.getElementById('dialog').style.display='block';
+};
+document.getElementById('mission').onclick=()=>{
+ if(missionStage===0){
+  if(!onFoot){document.getElementById('dialogtext').textContent='باش تقبل مهمة نقل راكب، اخرج من السيارة واقترب من مواطن في الرصيف.';document.getElementById('dialog').style.display='block';return;}
+  let best=999;passengerIndex=-1;pedestrians.forEach((p,i)=>{let d=p.position.distanceTo(person.position);if(d<best){best=d;passengerIndex=i;}});
+  if(passengerIndex>=0&&best<6){missionStage=1;missionStartZ=player.position.z;pedestrians[passengerIndex].visible=false;document.getElementById('mission').textContent='توصيل';document.getElementById('dialogtext').textContent='راكب: خويا وصلني للوسط، ربي يحفظك! اركب السيارة وانطلق.';document.getElementById('dialog').style.display='block';}
+  else{document.getElementById('dialogtext').textContent='قرب أكثر من واحد من السكان باش تبدأ المهمة.';document.getElementById('dialog').style.display='block';}
+ }else if(missionStage===1){
+  if(onFoot){document.getElementById('dialogtext').textContent='اركب السيارة أولاً وكمل الطريق حتى نقطة الوصول.';document.getElementById('dialog').style.display='block';return;}
+  if(Math.abs(player.position.z-missionStartZ)>45){missionStage=0;document.getElementById('mission').textContent='مهمة';cash+=1200;points+=100;updateWallet();saveGame();document.getElementById('dialogtext').textContent='وصلت الراكب! ربحت 1200 دج و100 نقطة.';document.getElementById('dialog').style.display='block';passengerIndex=-1;}
+  else{document.getElementById('dialogtext').textContent='المهمة مازالت: واصل القيادة حتى نقطة الوصول.';document.getElementById('dialog').style.display='block';}
+ }
+};
+document.getElementById('paint').onclick=()=>{if(cash<300){document.getElementById('dialogtext').textContent='تحتاج 300 دج لتغيير لون السيارة.';}else{cash-=300;carIndex=(carIndex+1)%carColors.length;carGroup.children[0].material=mat(carColors[carIndex]);updateWallet();saveGame();document.getElementById('dialogtext').textContent='تم تغيير لون السيارة مقابل 300 دج.';}document.getElementById('dialog').style.display='block';};
+document.getElementById('start').onclick=()=>{document.getElementById('menu').style.display='none';initEngineAudio();engineAudioContext?.resume?.();setPaused(false)};
+loadGame();if(Array.from(city.options).some(o=>o.text===cityName)){city.value=cityName;buildCity(cityName);}selectVehicle(currentVehicle);setWeather(rainy);updateWallet();
+function animate(){
+ requestAnimationFrame(animate);const now=performance.now();let dt=Math.min(.05,(now-lastFrameTime)/1000||.016);lastFrameTime=now;fpsFrames++;fpsElapsed+=dt;if(fpsElapsed>=.5){displayedFps=Math.round(fpsFrames/fpsElapsed);document.getElementById('fps').textContent='FPS: '+displayedFps;fpsFrames=0;fpsElapsed=0;}
+ if(playing){
+  saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame();}
+  if(!onFoot){
+   const onAsphalt=Math.abs(player.position.x)<9.0;
+   const grip=onAsphalt?1.0:.48; // dirt has less tire grip than asphalt
+   const speedGrip=1-Math.min(.32,speed/180);
+   const effectiveGrip=grip*speedGrip*(rainy?.82:1);
+   const damageFactor=1-Math.min(.38,vehicleDamage*.0038);
+   if(keys.gas&&fuel>0){
+    const launchBoost=speed<3?1.42:1;
+    speed=Math.min(reverseGear?12:vehicleMaxSpeed*damageFactor,speed+(speed<2?25:16)*(reverseGear?1:launchBoost)*damageFactor*dt);fuel=Math.max(0,fuel-.018*60*dt);
+    launchLift=Math.min(.055,launchLift+.35*dt);
+   } else {speed=Math.max(0,speed-(5.8+speed*.055)*dt);launchLift=Math.max(0,launchLift-.22*dt);}
+   if(keys.brake){speed=Math.max(0,speed-(29+speed*.10)*dt);}
+   const steeringInput=wheelTouch?steerValue:(keys.left?-1:keys.right?1:0);
+   const steeringLimit=THREE.MathUtils.lerp(.78,.34,Math.min(1,speed/55));
+   turn=THREE.MathUtils.damp(turn,-steeringInput*steeringLimit,steeringInput?8:5,dt);
+   const driftFactor=handbrake?2.35:1;
+   if(handbrake)speed=Math.max(0,speed-12*dt);
+   const steeringAuthority=Math.min(1.25,.25+speed/24);
+   lateralVelocity+=(-turn*speed*.105*steeringAuthority*driftFactor-lateralVelocity*(handbrake?.75:effectiveGrip*5.2))*dt;
+   player.position.x+=lateralVelocity*dt;
+   player.position.z+=reverseGear?speed*.12:-speed*.12;
+   player.rotation.y=turn*(.35+Math.min(.8,speed/35)) + lateralVelocity*.018;
+   player.rotation.z=THREE.MathUtils.clamp(-lateralVelocity*.018,-.16,.16);
+   player.rotation.x=-launchLift;
+   // Small body roll follows lateral load; it is deliberately subtle for mobile comfort.
+   player.rotation.z=THREE.MathUtils.damp(player.rotation.z,THREE.MathUtils.clamp(-lateralVelocity*.022,-.19,.19),5,dt);
+   wheelMeshes.forEach((wheel,i)=>{wheel.rotation.x-=speed*dt*.42; if(i===0||i===1||i===4||i===5)wheel.rotation.y=turn*.22;});
+   if(player.position.z < -205){player.position.z=8;player.position.x=0;lateralVelocity=0}
+   if(Math.abs(player.position.x)>10.5){player.position.x=Math.sign(player.position.x)*10.5;lateralVelocity*=-.25;speed*=.94;}
+   // Low-detail collision response with AI vehicles; no graphic damage effects.
+   crashCooldown=Math.max(0,crashCooldown-dt);
+   if(crashCooldown===0 && speed>7){
+    const hit=traffic.find(t=>t.visible && Math.abs(t.position.x-player.position.x)<1.9 && Math.abs(t.position.z-player.position.z)<3.1);
+    if(hit){vehicleDamage=Math.min(100,vehicleDamage+18);speed*=.38;lateralVelocity*=.25;crashCooldown=1.8;updateWallet();saveGame();document.getElementById('dialogtext').textContent=vehicleDamage>=100?'السيارة تعطلت. توجّه إلى المستشفى لإصلاحها.':'حدث اصطدام! خفّف السرعة، ويمكنك إصلاح السيارة في المستشفى.';document.getElementById('dialog').style.display='block';}
+   }
+   if(vehicleDamage>=100)speed=0;
+   // Add short skid marks behind the rear tires during hard sliding.
+   const sliding=Math.abs(lateralVelocity)>1.8 && speed>8;
+   if(sliding){
+    smokeClock+=dt;
+    if(smokeClock>.09){
+     smokeClock=0;
+     for(const wx of [-.78,.78]){
+      const mark=new THREE.Mesh(new THREE.BoxGeometry(.13,.012,.72),new THREE.MeshBasicMaterial({color:0x17191a,transparent:true,opacity:.58}));
+      mark.position.set(player.position.x+wx,.018,player.position.z+1.35);mark.rotation.y=player.rotation.y;scene.add(mark);skidMarks.push(mark);
+     }
+     if(skidMarks.length>70){const old=skidMarks.splice(0,2);old.forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose();});}
+    }
+    smokeParticles.forEach((part,i)=>{if(part.life<=0){part.life=.55+Math.random()*.35;part.mesh.visible=true;part.mesh.position.set(player.position.x+(i%2?-.8:.8),.45,player.position.z+1.25);part.mesh.scale.setScalar(.7);part.mesh.material.opacity=.32;}});
+   }
+   if(reverseGear)gear='R';else if(manualGears && keys.gas && speed>4){gear=speed<12?'1':speed<22?'2':speed<31?'3':speed<39?'4':speed<46?'5':'6';}else if(!manualGears)gear='D';
+  } else {
+   const walk=.13;
+   if(keys.gas)person.position.z-=walk;
+   if(keys.brake)person.position.z+=walk;
+   if(keys.left)person.position.x-=walk;
+   if(keys.right)person.position.x+=walk;
+   person.position.x=Math.max(-9,Math.min(9,person.position.x));
+   person.position.z=Math.max(-185,Math.min(45,person.position.z));
+  }
+  // AI traffic: two lanes per direction, safe following and cautious overtaking.
+  trafficClock+=dt;
+  if(trafficAI){
+   const signalPhase=trafficClock%24;
+   const signalState=(dir)=>{const phase=dir<0?signalPhase:((signalPhase+12)%24);return phase<9?'green':phase<11?'yellow':'red';};
+   trafficSignals.forEach(sig=>{
+    const state=signalState(sig.dir);
+    sig.bulbs.forEach((bulb,k)=>{const active=(state==='red'&&k===0)||(state==='yellow'&&k===1)||(state==='green'&&k===2);bulb.material.color.setHex(active?[0xff2929,0xffc12e,0x24df65][k]:0x343a40);});
+   });
+   traffic.forEach((t,i)=>{
+    if(!t.visible)return;
+    const ai=t.userData, dir=ai.dir;
+    ai.changeCooldown=Math.max(0,ai.changeCooldown-dt);
+    let targetSpeed=ai.cruise;
+    let nearestAhead=Infinity, leader=null;
+    traffic.forEach((other,j)=>{
+     if(i===j || !other.visible || other.userData.dir!==dir) return;
+     const dz=(other.position.z-t.position.z)*dir;
+     if(Math.abs(other.position.x-t.position.x)<2.0 && dz>0 && dz<nearestAhead){nearestAhead=dz;leader=other;}
+    });
+    // If a slower vehicle blocks the lane, change to the adjacent same-direction lane only when clear.
+    if(leader && nearestAhead<11 && ai.changeCooldown<=0){
+     const alternate=ai.side*(ai.laneNo===0?6.8:2.8);
+     const clear=traffic.every((other,j)=>{
+      if(i===j || !other.visible || other.userData.dir!==dir)return true;
+      return Math.abs(other.position.x-alternate)>1.9 || Math.abs(other.position.z-t.position.z)>13;
+     });
+     if(clear){ai.lane=alternate;ai.laneNo=ai.laneNo===0?1:0;ai.changeCooldown=5;ai.changing=true;}
+    }
+    if(nearestAhead<9)targetSpeed=Math.min(targetSpeed,Math.max(0,(nearestAhead-3)*1.2));
+    // Red-light stop line.
+    const stopLine=dir<0?-62:-82;
+    const distance=(stopLine-t.position.z)*dir;
+    if(distance>0 && distance<22){const state=signalState(dir);if(state==='red'||(state==='yellow'&&distance>7))targetSpeed=0;}
+    // Keep a safety gap from the player.
+    const playerDz=(player.position.z-t.position.z)*dir;
+    if(!onFoot && Math.abs(player.position.x-t.position.x)<2.1 && playerDz>0 && playerDz<9)
+      targetSpeed=Math.min(targetSpeed,Math.max(0,(playerDz-3)*1.15));
+    // Progressive acceleration/braking avoids abrupt speed changes in traffic.
+    const response=targetSpeed<ai.currentSpeed?3.8:1.25;
+    ai.currentSpeed=THREE.MathUtils.damp(ai.currentSpeed,targetSpeed,response,dt);
+    t.position.x+=(ai.lane-t.position.x)*Math.min(1,dt*2.1);
+    const move=ai.currentSpeed*dt;
+    t.position.z+=dir*move;
+    const blinking=Math.sin(trafficClock*8)>0;
+    ai.indicatorLamps.forEach((lamp,k)=>{
+     const active=ai.changing && blinking && ((ai.laneNo===1 && k===(ai.side<0?0:1)) || (ai.laneNo===0 && k===(ai.side<0?1:0)));
+     lamp.material.emissive.setHex(active?0xff9d20:0x000000);
+     lamp.material.color.setHex(active?0xffb02e:0x5b3510);
+    });
+    if(Math.abs(ai.lane-t.position.x)<.12)ai.changing=false;
+    t.rotation.y=dir<0?Math.PI:0;
+    ai.brakeLamps.forEach(l=>{const braking=ai.currentSpeed<ai.cruise*.72;l.material.color.setHex(braking?0xff3030:0x8c1717);l.material.emissive.setHex(braking?0x8d0808:0x000000);});
+    if((dir>0 && t.position.z>24)||(dir<0 && t.position.z<-210)){
+     t.position.z=dir>0?-210:24;t.position.x=ai.lane;ai.changeCooldown=0;
+    }
+   });
+  }else{
+   traffic.forEach(t=>{if(!t.visible)return;t.position.z+=t.userData.dir*5*dt;if(t.position.z>24)t.position.z=-210;if(t.position.z<-210)t.position.z=24;});
+  }
+  // A simple arcade police chase starts at sustained high speed.
+  if(speed>34&&!policeActive){policeActive=true;police.visible=true;police.position.set(player.position.x,0,player.position.z+24);slowTimer=0;}
+  if(policeActive){
+   const policeEase=1-Math.exp(-1.5*dt);
+   police.position.x+=(player.position.x-police.position.x)*policeEase;
+   police.position.z+=(player.position.z+12-police.position.z)*policeEase;
+   if(speed<12)slowTimer+=dt;else slowTimer=0;
+   if(slowTimer>8){policeActive=false;police.visible=false;slowTimer=0;}
+  }
+
+  pedestrians.forEach((p,i)=>{p.position.z+=Math.sin(Date.now()/1800+i)*.003;if(p.position.z>35)p.position.z=-170-i*12;});
+  smokeParticles.forEach(part=>{if(part.life>0){part.life-=dt;part.mesh.position.y+=dt*1.05;part.mesh.scale.multiplyScalar(1+dt*1.4);part.mesh.material.opacity=Math.max(0,part.life*.42);if(part.life<=0)part.mesh.visible=false;}});
+ }
+ const focus=onFoot?person:player;
+ let target,lookTarget;
+ if(!onFoot && camMode===2){
+  target=player.localToWorld(new THREE.Vector3(0,1.58,.48));
+  lookTarget=player.localToWorld(new THREE.Vector3(0,1.18,-12));
+  if(player.userData.steeringWheel)player.userData.steeringWheel.rotation.z=THREE.MathUtils.damp(player.userData.steeringWheel.rotation.z,-turn*.75,8,dt);
+ }else{
+  target=camMode===0?new THREE.Vector3(focus.position.x,5.4,focus.position.z+10):new THREE.Vector3(focus.position.x,2.1,focus.position.z+0.2);
+  lookTarget=new THREE.Vector3(focus.position.x,1.1,focus.position.z-4);
+ }
+ const desiredFov=(!onFoot&&camMode===2)?78:65+Math.min(7,speed*.12);
+ camera.fov=THREE.MathUtils.damp(camera.fov,desiredFov,3.8,dt);camera.updateProjectionMatrix();camera.position.lerp(target,1-Math.exp(-7.5*dt));camera.lookAt(lookTarget);
+ document.getElementById('speed').textContent=Math.round(speed*3)+' km/h';
+ document.getElementById('dashSpeed').style.color=vehicleDamage>=70?'#ff7777':'#d8f4ff';
+ document.getElementById('dashSpeed').textContent=Math.round(speed*3);document.getElementById('rpm').textContent=Math.round(800+speed*115+(keys.gas?500:0));
+ document.querySelectorAll('#gears span').forEach(el=>el.classList.toggle('active',el.textContent===gear));
+ document.getElementById('handbrake').style.borderColor=handbrake?'#ff7777':'#ffffff55';
+ headLampLights.forEach(({light,mesh})=>{light.intensity=(headlights||nightMode)?3.2:0;mesh.material.emissive.setHex((headlights||nightMode)?0xffe9a0:0x000000);});
+ tailLampMeshes.forEach(mesh=>{const braking=keys.brake||(!keys.gas&&speed>5);mesh.material.emissive.setHex(braking?0xff1818:0x000000);mesh.material.color.setHex(braking?0xff3030:0x681313);});
+ const indicatorBlink=signalOn && (Math.floor(now/420)%2===0);
+ playerIndicatorLamps.forEach(({side,mesh})=>{const active=indicatorBlink&&(signalMode===3||(signalMode===1&&side==='left')||(signalMode===2&&side==='right'));mesh.material.emissive.setHex(active?0xff9a18:0x000000);mesh.material.color.setHex(active?0xffb12e:0x68400d);});
+ document.getElementById('fuel').textContent='الوقود: '+Math.round(fuel)+'%';document.getElementById('damage').textContent='حالة السيارة: '+Math.round(vehicleDamage)+'%';
+ document.getElementById('hint').textContent=vehicleDamage>=70?'تحذير: السيارة متضررة بشدة — توجّه للإصلاح':(reverseGear?'وضع الرجوع للخلف R':(handbrake?'فرامل يدوية — انزلاق ودخان الإطارات':(Math.abs(lateralVelocity)>1.8?'انزلاق • تماسك الإطارات منخفض':(! (Math.abs(player.position.x)<9)?'الطريق الترابي: تماسك أقل':(policeActive?'الشرطة تلاحقك! خفف السرعة وابتعد بهدوء.':(!trafficAI?'حركة المرور الآلية متوقفة':(missionStage===1?'مهمة نقل راكب: واصل حتى نقطة الوصول':'لفّ المقود • تحدث مع السكان • المهمات والمرآب'))))))); 
+ mapClock+=dt;if(mapClock>=.12){mapClock=0;drawMiniMap();}
+ updateEngineAudio();
+ updateRain(dt);
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script>
+</body></html>
